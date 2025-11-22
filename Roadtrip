@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ultimate Road Trip Atlas v2.0</title>
+    <style>
+        /* --- CSS STYLES --- */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --accent: #f59e0b;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { background-color: var(--bg); color: var(--text-main); line-height: 1.5; padding-bottom: 40px; }
+
+        /* HEADER */
+        header { background: #0f172a; color: white; padding: 1.5rem 2rem; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .logo h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .logo p { color: #94a3b8; font-size: 0.875rem; margin-top: 4px; }
+
+        /* REGION TOGGLE */
+        .region-toggle {
+            background: rgba(255,255,255,0.1);
+            padding: 4px;
+            border-radius: 8px;
+            display: flex;
+            gap: 4px;
+        }
+        .region-btn {
+            background: transparent;
+            color: #94a3b8;
+            border: none;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .region-btn.active {
+            background: var(--accent);
+            color: #0f172a;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* NAV TABS */
+        .nav-tabs { display: flex; background: #1e293b; padding: 4px; border-radius: 8px; }
+        .nav-btn { background: transparent; color: #cbd5e1; border: none; padding: 8px 16px; cursor: pointer; font-weight: 600; font-size: 0.9rem; border-radius: 6px; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+        .nav-btn:hover { color: white; }
+        .nav-btn.active { background: var(--primary); color: white; shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        /* CONTAINER */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+        /* FILTERS */
+        .filters { background: white; padding: 1rem; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 2rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+        select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: #f1f5f9; color: var(--text-main); font-weight: 600; cursor: pointer; }
+        .filter-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; margin-right: 4px; }
+
+        /* GRID SYSTEM */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+
+        /* CARDS */
+        .card { background: var(--card-bg); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: transform 0.2s, box-shadow 0.2s; border: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        
+        .card-header { height: 140px; position: relative; padding: 1.25rem; display: flex; flex-direction: column; justify-content: flex-end; color: white; background-size: cover; background-position: center; }
+        /* Gradients mimicking images */
+        .bg-blue { background: linear-gradient(135deg, #60a5fa, #2563eb); }
+        .bg-orange { background: linear-gradient(135deg, #fbbf24, #ea580c); }
+        .bg-cyan { background: linear-gradient(135deg, #a5f3fc, #0891b2); }
+        .bg-green { background: linear-gradient(135deg, #4ade80, #15803d); }
+        .bg-gray { background: linear-gradient(135deg, #94a3b8, #475569); }
+        .bg-indigo { background: linear-gradient(135deg, #a5b4fc, #6366f1); }
+        .bg-teal { background: linear-gradient(135deg, #5eead4, #0d9488); }
+
+        .card-header h3 { font-size: 1.25rem; font-weight: 700; z-index: 2; text-shadow: 0 2px 4px rgba(0,0,0,0.3); margin-bottom: 2px; }
+        .card-country { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; opacity: 0.9; margin-bottom: 0; z-index: 2; }
+        .card-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.7), transparent); z-index: 1; }
+        .distance-badge { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.25); backdrop-filter: blur(4px); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; color: white; z-index: 2; }
+
+        .card-body { padding: 1.25rem; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.4; flex-grow: 1; }
+        
+        .tags { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+        .tag { font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+        .tag.difficulty-Easy { background: #dcfce7; color: #166534; }
+        .tag.difficulty-Moderate { background: #fef9c3; color: #854d0e; }
+        .tag.difficulty-Hard { background: #fee2e2; color: #991b1b; }
+        .tag.difficulty-Extreme { background: #450a0a; color: #fecaca; }
+        .tag.type { background: #f1f5f9; color: #475569; }
+        
+        .vehicle-icon { position: absolute; bottom: 12px; right: 12px; background: white; color: #0f172a; padding: 6px; border-radius: 50%; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.2); font-size: 1.2rem; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+        .modal-overlay.open { display: flex; opacity: 1; }
+        .modal { background: white; width: 90%; max-width: 700px; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); transform: translateY(20px); transition: transform 0.3s; max-height: 90vh; overflow-y: auto; }
+        .modal-overlay.open .modal { transform: translateY(0); }
+        
+        .modal-header { height: 180px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 2rem; color: white; }
+        .close-btn { position: absolute; top: 1rem; right: 1rem; background: rgba(0,0,0,0.3); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        .close-btn:hover { background: rgba(0,0,0,0.5); }
+        
+        .modal-content { padding: 2rem; }
+        .modal-section-title { font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 800; color: var(--primary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px; margin-top: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+        .highlight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+        .highlight-item { background: #f8fafc; border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
+        .highlight-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+
+        .info-box { background: #f0f9ff; border: 1px solid #bae6fd; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; display: flex; gap: 1rem; }
+        .info-icon { font-size: 1.5rem; }
+        .info-text h4 { font-size: 0.85rem; font-weight: 700; color: #0369a1; margin-bottom: 2px; }
+        .info-text p { font-size: 0.9rem; color: #334155; }
+
+        .vehicle-box { background: #fefce8; border: 1px solid #fde047; padding: 1rem; border-radius: 8px; margin-top: 1rem; display: flex; gap: 1rem; align-items: flex-start; }
+        .vehicle-box.bike { background: #fff1f2; border-color: #fecdd3; } /* Reddish for heavy bike routes */
+        .vehicle-box.car { background: #f0fdf4; border-color: #bbf7d0; } /* Greenish for car routes */
+
+        /* CHARTS VIEW */
+        .chart-container { background: white; padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 2rem; }
+        .chart-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text-main); }
+        .bar-chart { display: flex; flex-direction: column; gap: 12px; }
+        .bar-row { display: flex; align-items: center; gap: 1rem; }
+        .bar-label { width: 180px; font-size: 0.85rem; font-weight: 600; text-align: right; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-track { flex-grow: 1; background: #f1f5f9; height: 24px; border-radius: 4px; overflow: hidden; position: relative; }
+        .bar-fill { height: 100%; background: var(--primary); border-radius: 4px; display: flex; align-items: center; padding-right: 8px; justify-content: flex-end; color: white; font-size: 0.75rem; font-weight: 700; transition: width 1s ease-out; width: 0; }
+        
+        /* CALENDAR VIEW */
+        .calendar-table-wrapper { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th { background: #f8fafc; padding: 1rem; text-align: center; font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+        th:first-child { text-align: left; padding-left: 2rem; }
+        td { padding: 0.75rem; border-bottom: 1px solid var(--border); }
+        td:first-child { padding-left: 2rem; font-weight: 600; color: var(--text-main); font-size: 0.9rem; }
+        .month-cell { height: 24px; border-radius: 4px; background: #f1f5f9; }
+        .month-cell.active { background: #4ade80; opacity: 0.8; }
+        
+        /* UTILS */
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <h1>The Ultimate Road Trip Atlas <span style="font-size:0.8rem; background:var(--accent); color:black; padding:2px 6px; border-radius:4px; vertical-align: middle;">v2.0</span></h1>
+        <p>Global Legends & Indian Odysseys • Offline Guide</p>
+    </div>
+    
+    <div class="region-toggle">
+        <button id="modeGlobal" class="region-btn active" onclick="setMode('global')">🌍 Global Atlas</button>
+        <button id="modeIndia" class="region-btn" onclick="setMode('india')">🇮🇳 Indian Odysseys</button>
+    </div>
+
+    <nav class="nav-tabs">
+        <button id="tabExplore" class="nav-btn active" onclick="switchTab('explore')">Explore</button>
+        <button id="tabCharts" class="nav-btn" onclick="switchTab('charts')">Stats</button>
+        <button id="tabCalendar" class="nav-btn" onclick="switchTab('calendar')">Best Time</button>
+    </nav>
+</header>
+
+<main class="container">
+    
+    <!-- EXPLORE VIEW -->
+    <div id="view-explore" class="fade-in">
+        <div class="filters">
+            <div id="regionFilterContainer">
+                <span class="filter-label">Region:</span>
+                <select id="regionFilter" onchange="renderGrid()">
+                    <option value="All">All Regions</option>
+                    <!-- Populated by JS based on mode -->
+                </select>
+            </div>
+            <div>
+                <span class="filter-label">Vibe:</span>
+                <select id="typeFilter" onchange="renderGrid()">
+                    <option value="All">Any Type</option>
+                    <option value="Coastal">Coastal</option>
+                    <option value="Alpine">Alpine/Mountain</option>
+                    <option value="Adventure">Adventure/Extreme</option>
+                    <option value="Desert">Desert</option>
+                    <option value="Forest">Forest/Nature</option>
+                </select>
+            </div>
+            <div style="margin-left: auto; font-size: 0.8rem; color: #64748b;">
+                <span id="countLabel">0</span> trips found
+            </div>
+        </div>
+        <div id="grid" class="grid">
+            <!-- Cards injected by JS -->
+        </div>
+    </div>
+
+    <!-- CHARTS VIEW -->
+    <div id="view-charts" class="hidden fade-in">
+        <div class="chart-container">
+            <h3 class="chart-title">Longest Routes (km)</h3>
+            <div id="distanceChart" class="bar-chart"></div>
+        </div>
+        <div class="chart-container">
+            <h3 class="chart-title">Highest Altitude (Meters)</h3>
+            <div id="altitudeChart" class="bar-chart"></div>
+        </div>
+    </div>
+
+    <!-- CALENDAR VIEW -->
+    <div id="view-calendar" class="hidden fade-in">
+        <div class="calendar-table-wrapper">
+            <div style="padding: 1.5rem; border-bottom: 1px solid var(--border);">
+                <h3 style="font-weight: 700; margin-bottom: 4px;">Best Time to Drive</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">Green indicates optimal weather. <span id="calSubtext"></span></p>
+            </div>
+            <table id="calendarTable">
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>J</th><th>F</th><th>M</th><th>A</th><th>M</th><th>J</th>
+                        <th>J</th><th>A</th><th>S</th><th>O</th><th>N</th><th>D</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Rows injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<!-- MODAL -->
+<div id="modalOverlay" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal">
+        <div id="modalHeader" class="modal-header bg-blue">
+            <button class="close-btn" onclick="closeModal(event, true)">×</button>
+            <span id="modalContinent" class="card-country" style="background: rgba(0,0,0,0.3); width: fit-content; padding: 2px 8px; border-radius: 4px;">Continent</span>
+            <h2 id="modalTitle" style="font-size: 1.8rem; font-weight: 800; margin-top: 8px; line-height: 1.1;">Title</h2>
+            <div style="display: flex; gap: 1rem; margin-top: 8px; font-size: 0.9rem; opacity: 0.9;">
+                <span id="modalDistance">0 km</span>
+                <span id="modalCountry">Country</span>
+                <span id="modalAlt">0m</span>
+            </div>
+        </div>
+        <div class="modal-content">
+            <p id="modalDesc" style="font-size: 1.05rem; color: #334155; line-height: 1.6; margin-bottom: 1.5rem;"></p>
+            
+            <div id="indiaVehicleSection" class="hidden">
+                <div class="modal-section-title">VEHICLE VERDICT</div>
+                <div id="vehicleBox" class="vehicle-box">
+                    <div id="vehicleIcon" style="font-size: 2rem;">🏍️</div>
+                    <div>
+                        <h4 id="vehicleTitle" style="font-weight: 800; color: #0f172a; margin-bottom: 4px;">Best with: Bike</h4>
+                        <p id="vehicleReason" style="font-size: 0.9rem; color: #475569;">Reasoning here...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-section-title">ESSENTIALS</div>
+            <div class="info-box">
+                <div class="info-icon">🏨</div>
+                <div class="info-text">
+                    <h4>Best Stay</h4>
+                    <p id="modalHotel">Hotel Name</p>
+                </div>
+            </div>
+            <div class="info-box">
+                <div class="info-icon">🍽️</div>
+                <div class="info-text">
+                    <h4>Don't Miss Food</h4>
+                    <p id="modalFood">Food Name</p>
+                </div>
+            </div>
+            
+            <div class="modal-section-title">HIGHLIGHTS</div>
+            <div id="modalHighlights" class="highlight-grid"></div>
+            
+            <div style="margin-top: 1.5rem; display: flex; gap: 10px;">
+                <span id="modalDifficulty" class="tag">Difficulty</span>
+                <span id="modalType" class="tag type">Type</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* --- DATASETS --- */
+    
+    // 1. GLOBAL LEGENDS (Updated with Hotel/Food)
+    const globalTrips = [
+      { id: 1, name: "Pacific Coast Highway", country: "USA", continent: "North America", km: 965, best: [4,5,9,10], type: "Coastal", diff: "Easy", alt: 0, desc: "The quintessential American coastal drive. Hugs the cliffs of Big Sur with foggy mornings and golden sunsets.", highlights: ["Bixby Creek Bridge", "Big Sur", "McWay Falls"], hotel: "Post Ranch Inn (Big Sur) or Fireside Lodge", food: "Clam Chowder in a sourdough bread bowl", color: "bg-blue" },
+      { id: 2, name: "Route 66", country: "USA", continent: "North America", km: 3940, best: [5,6,9,10], type: "Historic", diff: "Moderate", alt: 2100, desc: "The 'Mother Road'. A journey through neon signs, retro diners, and the changing landscapes of the American West.", highlights: ["Cadillac Ranch", "Petrified Forest", "Santa Monica Pier"], hotel: "Wigwam Motel (Arizona) - Sleep in a teepee!", food: "72oz Steak at The Big Texan Steak Ranch", color: "bg-orange" },
+      { id: 3, name: "Icefields Parkway", country: "Canada", continent: "North America", km: 232, best: [6,7,8,9], type: "Alpine", diff: "Easy", alt: 2000, desc: "A parade of glaciers and turquoise lakes connecting Banff and Jasper. Wildlife sightings are almost guaranteed.", highlights: ["Athabasca Glacier", "Peyto Lake", "Lake Louise"], hotel: "Fairmont Chateau Lake Louise", food: "Bison Burger or Poutine", color: "bg-cyan" },
+      { id: 4, name: "Cabot Trail", country: "Canada", continent: "North America", km: 298, best: [6,7,8,9,10], type: "Coastal", diff: "Easy", alt: 500, desc: "A loop around Cape Breton Island mixing Celtic culture with dramatic ocean highlands.", highlights: ["Skyline Trail", "Pleasant Bay", "Ingonish Beach"], hotel: "Keltic Lodge at the Highlands", food: "Fresh Atlantic Lobster Roll", color: "bg-green" },
+      { id: 5, name: "Blue Ridge Parkway", country: "USA", continent: "North America", km: 755, best: [5,6,9,10], type: "Forest", diff: "Easy", alt: 1800, desc: "America's favorite drive. A slow-speed, relaxing wind through the Appalachians without a single stop sign.", highlights: ["Great Smoky Mts", "Linn Cove Viaduct", "Shenandoah"], hotel: "Pisgah Inn (North Carolina)", food: "Southern BBQ & Cornbread", color: "bg-green" },
+      { id: 6, name: "Ruta 40", country: "Argentina", continent: "South America", km: 5194, best: [11,12,1,2,3], type: "Adventure", diff: "Hard", alt: 5000, desc: "One of the longest roads in the world. Runs parallel to the Andes spine through deserts and glaciers.", highlights: ["Perito Moreno Glacier", "Cueva de las Manos", "Mendoza Wine"], hotel: "Los Notros (Perito Moreno)", food: "Cordero Patagónico (Roasted Lamb)", color: "bg-orange" },
+      { id: 7, name: "Carretera Austral", country: "Chile", continent: "South America", km: 1240, best: [12,1,2,3], type: "Adventure", diff: "Hard", alt: 1500, desc: "Patagonia's rugged highway through fjords and rainforests. A wild, unpaved beauty requiring ferries.", highlights: ["Marble Caves", "Queulat Glacier", "Baker River"], hotel: "Puyuhuapi Lodge & Spa", food: "Curanto (Seafood stew)", color: "bg-blue" },
+      { id: 8, name: "Death Road", country: "Bolivia", continent: "South America", km: 64, best: [4,5,6,7,8,9], type: "Adventure", diff: "Extreme", alt: 4650, desc: "A narrow gravel track with sheer drops. Mostly a cycling route now for thrill seekers.", highlights: ["La Cumbre Pass", "Rainforest Descent", "Waterfalls"], hotel: "Hotel Esmeralda (Coroico)", food: "Salteñas (Bolivian empanadas)", color: "bg-gray" },
+      { id: 9, name: "Ring Road", country: "Iceland", continent: "Europe", km: 1332, best: [6,7,8,9], type: "Volcanic", diff: "Moderate", alt: 600, desc: "The ultimate loop of fire and ice. Waterfalls, glaciers, volcanoes, and black sand beaches.", highlights: ["Skógafoss", "Jökulsárlón", "Black Sand Beach"], hotel: "Fosshotel Glacier Lagoon", food: "Arctic Char or Lamb Soup", color: "bg-gray" },
+      { id: 10, name: "North Coast 500", country: "Scotland", continent: "Europe", km: 830, best: [5,6,9], type: "Coastal", diff: "Moderate", alt: 626, desc: "Scotland's Route 66. Remote, rugged, and romantic castles on the edge of the world.", highlights: ["Bealach na Bà", "Applecross", "Dunrobin Castle"], hotel: "The Torridon", food: "Haggis, Neeps and Tatties", color: "bg-green" },
+      { id: 11, name: "Amalfi Coast Road", country: "Italy", continent: "Europe", km: 50, best: [5,6,9], type: "Coastal", diff: "Hard", alt: 0, desc: "Vertigo-inducing grandeur with pastel villages clinging to cliffs above the Mediterranean.", highlights: ["Positano", "Ravello", "Fiordo di Furore"], hotel: "Le Sirenuse (Positano) or Hotel Poseidon", food: "Spaghetti alle Vongole", color: "bg-orange" },
+      { id: 12, name: "Transfăgărășan", country: "Romania", continent: "Europe", km: 90, best: [7,8,9], type: "Alpine", diff: "Hard", alt: 2042, desc: "A winding military road crossing the Carpathians. Dubbed 'The Best Road in the World' by Top Gear.", highlights: ["Balea Lake", "Poenari Castle", "Vidraru Dam"], hotel: "Cabana Balea Lac", food: "Mămăligă cu brânză (Polenta/Cheese)", color: "bg-gray" },
+      { id: 13, name: "Stelvio Pass", country: "Italy", continent: "Europe", km: 47, best: [6,7,8,9], type: "Alpine", diff: "Hard", alt: 2757, desc: "The highest paved pass in the Eastern Alps featuring a famous wall of 48 hairpin turns.", highlights: ["Hairpin Wall", "Ortler Views", "Trafoi"], hotel: "Hotel Bella Vista", food: "Pizzoccheri (Buckwheat pasta)", color: "bg-gray" },
+      { id: 14, name: "Atlantic Road", country: "Norway", continent: "Europe", km: 8, best: [6,7,8], type: "Coastal", diff: "Easy", alt: 0, desc: "A short but stunning engineering marvel skipping across islands and skerries into the open ocean.", highlights: ["Storseisundet Bridge", "Eldhusøya", "Fishing"], hotel: "Håholmen Havstuer (Fisherman cabins)", food: "Bacalao (Dried salted cod)", color: "bg-cyan" },
+      { id: 15, name: "Trollstigen", country: "Norway", continent: "Europe", km: 106, best: [6,7,8,9], type: "Alpine", diff: "Moderate", alt: 858, desc: "The 'Troll's Path' zigzagging up the mountain side with 11 sharp hairpins and a crushing waterfall.", highlights: ["Stigfossen Waterfall", "Viewing Platform", "11 Hairpins"], hotel: "Trollstigen Camping and Gjestegård", food: "Norwegian Waffles with Brown Cheese", color: "bg-green" },
+      { id: 16, name: "Grimsel-Furka-Susten", country: "Switzerland", continent: "Europe", km: 120, best: [6,7,8,9], type: "Alpine", diff: "Hard", alt: 2429, desc: "The 'Big Three' pass loop. The gold standard for alpine driving, featuring the James Bond 'Goldfinger' curve.", highlights: ["Rhone Glacier", "Hotel Belvédère", "Furka Pass"], hotel: "Hotel Grimsel Pass", food: "Cheese Fondue", color: "bg-gray" },
+      { id: 17, name: "Wild Atlantic Way", country: "Ireland", continent: "Europe", km: 2500, best: [5,6,7,8,9], type: "Coastal", diff: "Moderate", alt: 600, desc: "The world's longest defined coastal touring route, spanning the entire rugged west coast of Ireland.", highlights: ["Cliffs of Moher", "Ring of Kerry", "Slieve League"], hotel: "Ashford Castle", food: "Seafood Chowder & Soda Bread", color: "bg-green" },
+      { id: 18, name: "Karakoram Highway", country: "Pakistan", continent: "Asia", km: 1300, best: [5,6,9,10], type: "Alpine", diff: "Extreme", alt: 4693, desc: "The Eighth Wonder of the World. The highest paved international road, connecting Pakistan and China.", highlights: ["Khunjerab Pass", "Attabad Lake", "Rakaposhi"], hotel: "Serena Hotel (Gilgit)", food: "Chapshoro (Meat filled bread)", color: "bg-gray" },
+      { id: 19, name: "Ha Giang Loop", country: "Vietnam", continent: "Asia", km: 350, best: [3,4,9,10,11], type: "Alpine", diff: "Hard", alt: 1500, desc: "Vietnam's most spectacular motorbike loop through limestone peaks and ethnic minority villages.", highlights: ["Ma Pi Leng Pass", "Dong Van Karst", "Nho Que River"], hotel: "Bong Hostel or Homestays", food: "Banh Cuon (Rice rolls)", color: "bg-green" },
+      { id: 20, name: "Pamir Highway", country: "Tajikistan", continent: "Asia", km: 1250, best: [6,7,8,9], type: "Adventure", diff: "Extreme", alt: 4655, desc: "The 'Roof of the World'. Remote, high, and rugged traverse along the Afghan border.", highlights: ["Ak-Baital Pass", "Wakhan Valley", "Karakul Lake"], hotel: "Local Homestays (Pamiri Houses)", food: "Plov (Rice Pilaf)", color: "bg-orange" },
+      { id: 21, name: "King's Highway", country: "Jordan", continent: "Asia", km: 280, best: [3,4,5,10,11], type: "Desert", diff: "Moderate", alt: 1000, desc: "An ancient trade route winding through massive canyons, crusader castles, and biblical sites.", highlights: ["Petra", "Wadi Mujib", "Karak Castle"], hotel: "Mövenpick Resort Petra", food: "Mansaf (Lamb with yogurt sauce)", color: "bg-orange" },
+      { id: 22, name: "Garden Route", country: "South Africa", continent: "Africa", km: 300, best: [3,4,5,9,10,11], type: "Coastal", diff: "Easy", alt: 200, desc: "A lush, scenic stretch of the south-eastern coast mixing ancient forests, lagoons, and beaches.", highlights: ["Knysna Heads", "Bloukrans Bungee", "Tsitsikamma"], hotel: "The Plettenberg Hotel", food: "Knysna Oysters", color: "bg-green" },
+      { id: 23, name: "Avenue of the Baobabs", country: "Madagascar", continent: "Africa", km: 1, best: [5,6,7,8,9,10], type: "Nature", diff: "Easy", alt: 50, desc: "A striking dirt road lined with massive ancient Baobab trees. Best seen at sunset.", highlights: ["Sunset Views", "800-year old trees", "Morondava"], hotel: "Palissandre Côte Ouest", food: "Zebu Steak", color: "bg-orange" },
+      { id: 24, name: "Great Ocean Road", country: "Australia", continent: "Oceania", km: 243, best: [2,3,4,11,12], type: "Coastal", diff: "Easy", alt: 0, desc: "The world's largest war memorial and a stunning coastal drive along the Southern Ocean.", highlights: ["12 Apostles", "Loch Ard Gorge", "Koalas in Otway"], hotel: "Chris's Beacon Point", food: "Fish and Chips by the beach", color: "bg-blue" },
+      { id: 25, name: "Great Alpine Highway", country: "New Zealand", continent: "Oceania", km: 250, best: [11,12,1,2,3], type: "Alpine", diff: "Moderate", alt: 900, desc: "Coast to coast traverse of the South Island via Arthur's Pass. From plains to peaks to rainforests.", highlights: ["Arthur's Pass", "Castle Hill", "Otira Viaduct"], hotel: "The Bealey Hotel", food: "West Coast Whitebait Fritters", color: "bg-green" }
+    ];
+
+    // 2. INDIAN ODYSSEYS (New Data)
+    const indianTrips = [
+        { id: 101, name: "Manali to Leh", country: "India", continent: "Himalayas", km: 428, best: [6,7,8,9], type: "Alpine", diff: "Extreme", alt: 5328, desc: "The holy grail of Indian road trips. Crosses 5 high-altitude passes including Tanglang La. A test of grit and machine.", highlights: ["Rohtang Pass", "Gata Loops", "More Plains"], hotel: "The Grand Dragon (Leh)", food: "Thukpa and Butter Tea", vehicle: "Bike", vehicleReason: "The Bullet ride is a rite of passage. Connects you viscerally to the terrain.", color: "bg-gray" },
+        { id: 102, name: "Mumbai to Goa (NH66)", country: "India", continent: "West Coast", km: 580, best: [11,12,1,2], type: "Coastal", diff: "Moderate", alt: 50, desc: "A scenic drive through the Western Ghats and Konkan coast. Paddy fields, coconut trees, and winding ghats.", highlights: ["Karnala Bird Sanctuary", "Ganpatipule", "Chiplun"], hotel: "Ahilya by the Sea (Goa)", food: "Malvani Fish Curry", vehicle: "Car", vehicleReason: "Comfort for the long haul. Great for blasting music and carrying beach gear.", color: "bg-green" },
+        { id: 103, name: "Chennai to Pondicherry", country: "India", continent: "East Coast", km: 155, best: [11,12,1,2], type: "Coastal", diff: "Easy", alt: 10, desc: "The East Coast Road (ECR) is one of India's most beautiful short drives, with the Bay of Bengal constantly by your side.", highlights: ["Mahabalipuram Temples", "Salt Pans", "Auroville"], hotel: "Palais de Mahe (Pondy)", food: "Wood-fired Pizza & French Pastries", vehicle: "Bike", vehicleReason: "Short, breezy, and scenic. Perfect for a morning ride with the ocean wind.", color: "bg-blue" },
+        { id: 104, name: "Guwahati to Tawang", country: "India", continent: "North East", km: 500, best: [3,4,5,10], type: "Alpine", diff: "Hard", alt: 4170, desc: "A journey into the clouds. Steep climbs, muddy tracks, snow-capped Sela Pass, and Buddhist serenity.", highlights: ["Sela Pass", "Tawang Monastery", "Nuranang Falls"], hotel: "Mayfair Spring Valley (Guwahati)", food: "Zan (Monpa porridge) & Pork with Bamboo Shoot", vehicle: "Car", vehicleReason: "4x4 SUV recommended. The roads can be slushy, snowy, and incredibly rough.", color: "bg-teal" },
+        { id: 105, name: "Bangalore to Ooty", country: "India", continent: "South India", km: 278, best: [10,11,12,1,2,3], type: "Forest", diff: "Moderate", alt: 2240, desc: "The classic route via Mysore and Bandipur Tiger Reserve. 36 hairpin bends await you at the Kalhatti Ghat.", highlights: ["Bandipur National Park", "Mysore Palace", "36 Hairpins"], hotel: "Savoy (Taj), Ooty", food: "Mysore Pak (en route) & Ooty Chocolates", vehicle: "Car", vehicleReason: "Safer through the wildlife sanctuary (bikes often restricted) and comfy for the climbs.", color: "bg-green" },
+        { id: 106, name: "Spiti Valley Loop", country: "India", continent: "Himalayas", km: 650, best: [6,7,8,9], type: "Adventure", diff: "Extreme", alt: 4590, desc: "The 'Middle Land' between Tibet and India. Raw, rugged, and treacherous. The Shimla-Kaza-Manali loop is legendary.", highlights: ["Key Monastery", "Chandratal Lake", "Kunzum Pass"], hotel: "Banjara Camps or Local Homestays", food: "Madra (Chickpea gravy)", vehicle: "Bike", vehicleReason: "Adventure motorcycles (Himalayan/Xpulse) rule here. Agile enough for non-existent roads.", color: "bg-orange" },
+        { id: 107, name: "Rann of Kutch", country: "India", continent: "West India", km: 400, best: [11,12,1,2], type: "Desert", diff: "Easy", alt: 0, desc: "Driving into the endless White Desert. The straight roads seem to go on forever into the horizon.", highlights: ["White Desert", "Kala Dungar", "Rann Utsav"], hotel: "Tent City (Dhordo)", food: "Kutchi Thali", vehicle: "Car", vehicleReason: "Long, straight, hot stretches. AC is a blessing in the desert heat.", color: "bg-indigo" },
+        { id: 108, name: "Rameshwaram (Pamban)", country: "India", continent: "South India", km: 170, best: [10,11,12,1,2], type: "Coastal", diff: "Easy", alt: 10, desc: "A ride to the tip of India. Crossing the Pamban Bridge with the ocean on both sides is surreal.", highlights: ["Pamban Bridge", "Dhanushkodi", "Ghost Town"], hotel: "Daiwik Hotel", food: "South Indian Thali", vehicle: "Bike", vehicleReason: "Riding over the Pamban bridge with strong crosswinds is an unmatched thrill.", color: "bg-cyan" },
+        { id: 109, name: "Shillong to Cherrapunji", country: "India", continent: "North East", km: 55, best: [10,11,12,1,2], type: "Forest", diff: "Easy", alt: 1480, desc: "Driving through the abode of clouds. Misty roads, waterfalls, and living root bridges.", highlights: ["Nohkalikai Falls", "Living Root Bridges", "Mawsmai Cave"], hotel: "Polo Orchid Resort", food: "Jadoh (Rice and Meat)", vehicle: "Car", vehicleReason: "It rains often (obviously). A car keeps you dry and comfortable in the mist.", color: "bg-green" },
+        { id: 110, name: "Jaipur to Jaisalmer", country: "India", continent: "West India", km: 550, best: [11,12,1,2], type: "Desert", diff: "Moderate", alt: 200, desc: "The Golden Triangle extension. Smooth highways passing forts, dunes, and camels.", highlights: ["Jaisalmer Fort", "Sam Sand Dunes", "Pokhran"], hotel: "Suryagarh Jaisalmer", food: "Dal Baati Churma", vehicle: "Car", vehicleReason: "Excellent highways perfect for cruising. Safe and culturally rich stops.", color: "bg-orange" }
+    ];
+
+    // --- APP STATE ---
+    let currentMode = 'global'; // 'global' or 'india'
+    let activeTrips = globalTrips;
+
+    // --- LOGIC ---
+
+    function setMode(mode) {
+        currentMode = mode;
+        activeTrips = (mode === 'global') ? globalTrips : indianTrips;
+        
+        // Update UI Buttons
+        document.getElementById('modeGlobal').classList.toggle('active', mode === 'global');
+        document.getElementById('modeIndia').classList.toggle('active', mode === 'india');
+        
+        // Update Filters (India specific regions)
+        const rFilter = document.getElementById('regionFilter');
+        rFilter.innerHTML = '<option value="All">All Regions</option>';
+        
+        const regions = [...new Set(activeTrips.map(t => t.continent))];
+        regions.forEach(r => {
+            rFilter.innerHTML += `<option value="${r}">${r}</option>`;
+        });
+
+        // Reset & Render
+        document.getElementById('regionFilter').value = 'All';
+        document.getElementById('typeFilter').value = 'All';
+        
+        // Switch back to Explore view to show change
+        switchTab('explore');
+        renderGrid();
+        renderCharts(); // Pre-load charts with new data
+        renderCalendar();
+    }
+
+    function switchTab(tabName) {
+        ['explore', 'charts', 'calendar'].forEach(t => {
+            document.getElementById('view-' + t).classList.add('hidden');
+            document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.remove('active');
+        });
+        
+        document.getElementById('view-' + tabName).classList.remove('hidden');
+        document.getElementById('tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1)).classList.add('active');
+        
+        if (tabName === 'charts') renderCharts();
+        if (tabName === 'calendar') {
+            renderCalendar();
+            document.getElementById('calSubtext').innerText = currentMode === 'india' ? "Monsoon warnings apply for Himalayan routes." : "";
+        }
+    }
+
+    function renderGrid() {
+        const rFilter = document.getElementById('regionFilter').value;
+        const tFilter = document.getElementById('typeFilter').value;
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+
+        let count = 0;
+        
+        activeTrips.forEach(trip => {
+            if (rFilter !== 'All' && trip.continent !== rFilter) return;
+            if (tFilter !== 'All' && trip.type !== tFilter) return;
+            
+            count++;
+            const card = document.createElement('div');
+            card.className = 'card fade-in';
+            card.onclick = () => openModal(trip);
+            
+            // Vehicle Icon for India
+            let vehicleIcon = '';
+            if(currentMode === 'india') {
+                const icon = trip.vehicle === 'Bike' ? '🏍️' : '🚗';
+                vehicleIcon = `<div class="vehicle-icon" title="Best with ${trip.vehicle}">${icon}</div>`;
+            }
+
+            card.innerHTML = `
+                <div class="card-header ${trip.color}">
+                    <span class="distance-badge">${trip.km} km</span>
+                    <div class="card-overlay"></div>
+                    <div class="card-country">${trip.country}</div>
+                    <h3>${trip.name}</h3>
+                    ${vehicleIcon}
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">${trip.desc}</p>
+                    <div class="tags">
+                        <span class="tag difficulty-${trip.diff}">${trip.diff}</span>
+                        <span class="tag type">${trip.type}</span>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+        
+        document.getElementById('countLabel').innerText = count;
+    }
+
+    function openModal(trip) {
+        document.getElementById('modalTitle').innerText = trip.name;
+        document.getElementById('modalContinent').innerText = trip.continent;
+        document.getElementById('modalDistance').innerText = trip.km + " km";
+        document.getElementById('modalCountry').innerText = trip.country;
+        document.getElementById('modalAlt').innerText = "Max Alt: " + trip.alt + "m";
+        document.getElementById('modalDesc').innerText = trip.desc;
+        document.getElementById('modalDifficulty').innerText = trip.diff;
+        document.getElementById('modalDifficulty').className = `tag difficulty-${trip.diff}`;
+        document.getElementById('modalType').innerText = trip.type;
+        document.getElementById('modalHotel').innerText = trip.hotel;
+        document.getElementById('modalFood').innerText = trip.food;
+        
+        // Header Color
+        document.getElementById('modalHeader').className = `modal-header ${trip.color}`;
+
+        // Highlights
+        const hGrid = document.getElementById('modalHighlights');
+        hGrid.innerHTML = '';
+        trip.highlights.forEach(h => {
+            hGrid.innerHTML += `<div class="highlight-item"><div class="highlight-dot"></div>${h}</div>`;
+        });
+
+        // India Vehicle Section
+        const vSection = document.getElementById('indiaVehicleSection');
+        if (currentMode === 'india') {
+            vSection.classList.remove('hidden');
+            document.getElementById('vehicleTitle').innerText = "Best with: " + trip.vehicle;
+            document.getElementById('vehicleReason').innerText = trip.vehicleReason;
+            document.getElementById('vehicleIcon').innerText = trip.vehicle === 'Bike' ? '🏍️' : '🚗';
+            
+            const vBox = document.getElementById('vehicleBox');
+            vBox.className = `vehicle-box ${trip.vehicle === 'Bike' ? 'bike' : 'car'}`;
+        } else {
+            vSection.classList.add('hidden');
+        }
+
+        document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closeModal(e, force) {
+        if (force || e.target.id === 'modalOverlay') {
+            document.getElementById('modalOverlay').classList.remove('open');
+        }
+    }
+
+    function renderCharts() {
+        // Distance Chart
+        const distContainer = document.getElementById('distanceChart');
+        distContainer.innerHTML = '';
+        const sortedByDist = [...activeTrips].sort((a,b) => b.km - a.km).slice(0, 10);
+        const maxDist = sortedByDist[0].km;
+        
+        sortedByDist.forEach(t => {
+            const width = (t.km / maxDist) * 100;
+            distContainer.innerHTML += `
+                <div class="bar-row">
+                    <div class="bar-label">${t.name}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width: ${width}%">${t.km}</div>
+                    </div>
+                </div>
+            `;
+        });
+
+        // Altitude Chart
+        const altContainer = document.getElementById('altitudeChart');
+        altContainer.innerHTML = '';
+        const sortedByAlt = [...activeTrips].sort((a,b) => b.alt - a.alt).slice(0, 10);
+        const maxAlt = sortedByAlt[0]?.alt || 1000;
+
+        sortedByAlt.forEach(t => {
+            const width = (t.alt / maxAlt) * 100;
+            altContainer.innerHTML += `
+                <div class="bar-row">
+                    <div class="bar-label">${t.name}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width: ${width}%; background-color: #e11d48;">${t.alt}</div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        // Trigger animation
+        setTimeout(() => {
+            document.querySelectorAll('.bar-fill').forEach(el => {
+                const w = el.style.width;
+                el.style.width = '0';
+                setTimeout(() => el.style.width = w, 50);
+            });
+        }, 10);
+    }
+
+    function renderCalendar() {
+        const tbody = document.querySelector('#calendarTable tbody');
+        tbody.innerHTML = ''; // Clear previous
+        activeTrips.forEach(trip => {
+            let html = `<tr><td>${trip.name}</td>`;
+            for(let i=1; i<=12; i++) {
+                const active = trip.best.includes(i) ? 'active' : '';
+                html += `<td><div class="month-cell ${active}"></div></td>`;
+            }
+            html += '</tr>';
+            tbody.innerHTML += html;
+        });
+    }
+
+    // Initialize
+    setMode('global'); // Start with global
+    // renderGrid(); // Called by setMode
+    // renderCalendar(); // Called by setMode
+
+</script>
+</body>
+</html>
+
